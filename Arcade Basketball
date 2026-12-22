@@ -121,6 +121,41 @@ local function isBallNearAnyPlayer(ball)
     return false
 end
 
+local function collectAllBalls()
+    local balls = {}
+
+    local basketballs = workspace:FindFirstChild("Basketballs")
+    if basketballs then
+        for _, b in ipairs(basketballs:GetDescendants()) do
+            if b:IsA("MeshPart") and b.Name == "Basketball" then
+                table.insert(balls, b)
+            end
+        end
+    end
+
+    local courts = workspace:FindFirstChild("Courts")
+    if courts then
+        for _, court in ipairs(courts:GetChildren()) do
+            local b = court:FindFirstChild("Basketball")
+            if b and b:IsA("MeshPart") then
+                table.insert(balls, b)
+            end
+        end
+    end
+
+    local tradeHub = workspace:FindFirstChild("TradeHub")
+    local thCourts = tradeHub and tradeHub:FindFirstChild("Courts")
+    if thCourts then
+        for _, b in ipairs(thCourts:GetDescendants()) do
+            if b:IsA("MeshPart") and b.Name == "Basketball" then
+                table.insert(balls, b)
+            end
+        end
+    end
+
+    return balls
+end
+
 task.spawn(function()
     while task.wait() do
         if not BallHitboxEnabled then
@@ -141,40 +176,7 @@ task.spawn(function()
         local localBall = getLocalPlayerBall()
         local localBallPos = localBall and localBall.Position
 
-        local balls = {}
-
-        local basketballs = workspace:FindFirstChild("Basketballs")
-        if basketballs then
-            for _, ball in ipairs(basketballs:GetDescendants()) do
-                if ball:IsA("MeshPart") and ball.Name == "Basketball" then
-                    table.insert(balls, ball)
-                end
-            end
-        end
-
-        local courts = workspace:FindFirstChild("Courts")
-        if courts then
-            for _, court in ipairs(courts:GetChildren()) do
-                local ball = court:FindFirstChild("Basketball")
-                if ball and ball:IsA("MeshPart") then
-                    table.insert(balls, ball)
-                end
-            end
-        end
-
-        local tradeHub = workspace:FindFirstChild("TradeHub")
-        if tradeHub then
-            local thCourts = tradeHub:FindFirstChild("Courts")
-            if thCourts then
-                for _, ball in ipairs(thCourts:GetDescendants()) do
-                    if ball:IsA("MeshPart") and ball.Name == "Basketball" then
-                        table.insert(balls, ball)
-                    end
-                end
-            end
-        end
-
-        for _, ball in ipairs(balls) do
+        for _, ball in ipairs(collectAllBalls()) do
             if not originalBallData[ball] then
                 originalBallData[ball] = {Size = ball.Size, Transparency = ball.Transparency}
             end
