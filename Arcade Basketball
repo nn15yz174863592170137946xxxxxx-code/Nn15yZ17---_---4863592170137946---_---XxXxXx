@@ -141,30 +141,13 @@ task.spawn(function()
         local localBall = getLocalPlayerBall()
         local localBallPos = localBall and localBall.Position
 
+        local balls = {}
+
         local basketballs = workspace:FindFirstChild("Basketballs")
         if basketballs then
             for _, ball in ipairs(basketballs:GetDescendants()) do
                 if ball:IsA("MeshPart") and ball.Name == "Basketball" then
-                    if not originalBallData[ball] then
-                        originalBallData[ball] = {Size = ball.Size, Transparency = ball.Transparency}
-                    end
-
-                    if ball == localBall then
-                        ball.Size = NORMAL
-                        ball.Transparency = 0
-                    elseif localBallPos and (ball.Position - localBallPos).Magnitude < 5 then
-                        ball.Size = NORMAL
-                        ball.Transparency = 0
-                    elseif isBallNearAnyPlayer(ball) then
-                        ball.Size = BIG
-                        ball.Transparency = 0.8
-                    elseif isMoving then
-                        ball.Size = BIG
-                        ball.Transparency = 0.8
-                    else
-                        ball.Size = MEDIUM
-                        ball.Transparency = 0.5
-                    end
+                    table.insert(balls, ball)
                 end
             end
         end
@@ -174,27 +157,43 @@ task.spawn(function()
             for _, court in ipairs(courts:GetChildren()) do
                 local ball = court:FindFirstChild("Basketball")
                 if ball and ball:IsA("MeshPart") then
-                    if not originalBallData[ball] then
-                        originalBallData[ball] = {Size = ball.Size, Transparency = ball.Transparency}
-                    end
+                    table.insert(balls, ball)
+                end
+            end
+        end
 
-                    if ball == localBall then
-                        ball.Size = NORMAL
-                        ball.Transparency = 0
-                    elseif localBallPos and (ball.Position - localBallPos).Magnitude < 5 then
-                        ball.Size = NORMAL
-                        ball.Transparency = 0
-                    elseif isBallNearAnyPlayer(ball) then
-                        ball.Size = BIG
-                        ball.Transparency = 0.8
-                    elseif isMoving then
-                        ball.Size = BIG
-                        ball.Transparency = 0.8
-                    else
-                        ball.Size = MEDIUM
-                        ball.Transparency = 0.5
+        local tradeHub = workspace:FindFirstChild("TradeHub")
+        if tradeHub then
+            local thCourts = tradeHub:FindFirstChild("Courts")
+            if thCourts then
+                for _, ball in ipairs(thCourts:GetDescendants()) do
+                    if ball:IsA("MeshPart") and ball.Name == "Basketball" then
+                        table.insert(balls, ball)
                     end
                 end
+            end
+        end
+
+        for _, ball in ipairs(balls) do
+            if not originalBallData[ball] then
+                originalBallData[ball] = {Size = ball.Size, Transparency = ball.Transparency}
+            end
+
+            if ball == localBall then
+                ball.Size = NORMAL
+                ball.Transparency = 0
+            elseif localBallPos and (ball.Position - localBallPos).Magnitude < 5 then
+                ball.Size = NORMAL
+                ball.Transparency = 0
+            elseif isBallNearAnyPlayer(ball) then
+                ball.Size = BIG
+                ball.Transparency = 0.8
+            elseif isMoving then
+                ball.Size = BIG
+                ball.Transparency = 0.8
+            else
+                ball.Size = MEDIUM
+                ball.Transparency = 0.5
             end
         end
     end
