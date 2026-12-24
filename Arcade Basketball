@@ -121,39 +121,27 @@ local function isBallNearAnyPlayer(ball)
     return false
 end
 
-local function collectAllBalls()
-    local balls = {}
-
-    local basketballs = workspace:FindFirstChild("Basketballs")
-    if basketballs then
-        for _, b in ipairs(basketballs:GetDescendants()) do
-            if b:IsA("MeshPart") and b.Name == "Basketball" then
-                table.insert(balls, b)
-            end
-        end
+local function applyHitbox(ball, localBall, localBallPos, isMoving)
+    if not originalBallData[ball] then
+        originalBallData[ball] = {Size = ball.Size, Transparency = ball.Transparency}
     end
 
-    local courts = workspace:FindFirstChild("Courts")
-    if courts then
-        for _, court in ipairs(courts:GetChildren()) do
-            local b = court:FindFirstChild("Basketball")
-            if b and b:IsA("MeshPart") then
-                table.insert(balls, b)
-            end
-        end
+    if ball == localBall then
+        ball.Size = NORMAL
+        ball.Transparency = 0
+    elseif localBallPos and (ball.Position - localBallPos).Magnitude < 5 then
+        ball.Size = NORMAL
+        ball.Transparency = 0
+    elseif isBallNearAnyPlayer(ball) then
+        ball.Size = BIG
+        ball.Transparency = 0.8
+    elseif isMoving then
+        ball.Size = BIG
+        ball.Transparency = 0.8
+    else
+        ball.Size = MEDIUM
+        ball.Transparency = 0.5
     end
-
-    local tradeHub = workspace:FindFirstChild("TradeHub")
-    local thCourts = tradeHub and tradeHub:FindFirstChild("Courts")
-    if thCourts then
-        for _, b in ipairs(thCourts:GetDescendants()) do
-            if b:IsA("MeshPart") and b.Name == "Basketball" then
-                table.insert(balls, b)
-            end
-        end
-    end
-
-    return balls
 end
 
 task.spawn(function()
@@ -176,26 +164,32 @@ task.spawn(function()
         local localBall = getLocalPlayerBall()
         local localBallPos = localBall and localBall.Position
 
-        for _, ball in ipairs(collectAllBalls()) do
-            if not originalBallData[ball] then
-                originalBallData[ball] = {Size = ball.Size, Transparency = ball.Transparency}
+        local basketballs = workspace:FindFirstChild("Basketballs")
+        if basketballs then
+            for _, ball in ipairs(basketballs:GetDescendants()) do
+                if ball:IsA("MeshPart") and ball.Name == "Basketball" then
+                    applyHitbox(ball, localBall, localBallPos, isMoving)
+                end
             end
+        end
 
-            if ball == localBall then
-                ball.Size = NORMAL
-                ball.Transparency = 0
-            elseif localBallPos and (ball.Position - localBallPos).Magnitude < 5 then
-                ball.Size = NORMAL
-                ball.Transparency = 0
-            elseif isBallNearAnyPlayer(ball) then
-                ball.Size = BIG
-                ball.Transparency = 0.8
-            elseif isMoving then
-                ball.Size = BIG
-                ball.Transparency = 0.8
-            else
-                ball.Size = MEDIUM
-                ball.Transparency = 0.5
+        local courts = workspace:FindFirstChild("Courts")
+        if courts then
+            for _, court in ipairs(courts:GetChildren()) do
+                local ball = court:FindFirstChild("Basketball")
+                if ball and ball:IsA("MeshPart") then
+                    applyHitbox(ball, localBall, localBallPos, isMoving)
+                end
+            end
+        end
+
+        local tradeHub = workspace:FindFirstChild("TradeHub")
+        local thCourts = tradeHub and tradeHub:FindFirstChild("Courts")
+        if thCourts then
+            for _, ball in ipairs(thCourts:GetDescendants()) do
+                if ball:IsA("MeshPart") and ball.Name == "Basketball" then
+                    applyHitbox(ball, localBall, localBallPos, isMoving)
+                end
             end
         end
     end
