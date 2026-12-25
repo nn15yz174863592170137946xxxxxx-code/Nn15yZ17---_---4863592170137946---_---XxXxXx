@@ -96,9 +96,11 @@ local BallHitboxEnabled = false
 local BIG = Vector3.new(15,15,15)
 local MEDIUM = Vector3.new(1,1,1)
 local NORMAL = Vector3.new(1,1,1)
-local originalBallData = {}
+local originalBallData = setmetatable({}, {__mode = "k"})
+local lastApplied = setmetatable({}, {__mode = "k"})
 local lastPos = nil
 local MOVEMENT_THRESHOLD = 0.5
+local HITBOX_RADIUS = 50
 
 local function getLocalPlayerBall()
     local char = LocalPlayer.Character
@@ -106,42 +108,59 @@ local function getLocalPlayerBall()
     return char:FindFirstChild("Basketball")
 end
 
-local function isBallNearAnyPlayer(ball)
+local function buildPlayerHRPList()
+    local hrps = {}
     for _, plr in ipairs(Players:GetPlayers()) do
         if plr ~= LocalPlayer then
             local char = plr.Character
             if char then
                 local hrp = char:FindFirstChild("HumanoidRootPart")
-                if hrp and (ball.Position - hrp.Position).Magnitude < 5 then
-                    return true
+                if hrp then
+                    table.insert(hrps, hrp)
                 end
             end
+        end
+    end
+    return hrps
+end
+
+local function isBallNearAnyPlayer(ball, hrps)
+    local bp = ball.Position
+    for _, hrp in ipairs(hrps) do
+        if (bp - hrp.Position).Magnitude < 5 then
+            return true
         end
     end
     return false
 end
 
-local function applyHitbox(ball, localBall, localBallPos, isMoving)
+local function applyHitbox(ball, localBall, localBallPos, isMoving, hrps)
     if not originalBallData[ball] then
         originalBallData[ball] = {Size = ball.Size, Transparency = ball.Transparency}
     end
 
+    local targetSize, targetTransparency
+
     if ball == localBall then
-        ball.Size = NORMAL
-        ball.Transparency = 0
+        targetSize, targetTransparency = NORMAL, 0
     elseif localBallPos and (ball.Position - localBallPos).Magnitude < 5 then
-        ball.Size = NORMAL
-        ball.Transparency = 0
-    elseif isBallNearAnyPlayer(ball) then
-        ball.Size = BIG
-        ball.Transparency = 0.8
+        targetSize, targetTransparency = NORMAL, 0
+    elseif isBallNearAnyPlayer(ball, hrps) then
+        targetSize, targetTransparency = BIG, 0.8
     elseif isMoving then
-        ball.Size = BIG
-        ball.Transparency = 0.8
+        targetSize, targetTransparency = BIG, 0.8
     else
-        ball.Size = MEDIUM
-        ball.Transparency = 0.5
+        targetSize, targetTransparency = MEDIUM, 0.5
     end
+
+    local last = lastApplied[ball]
+    if last and last.Size == targetSize and last.Transparency == targetTransparency then
+        return
+    end
+
+    ball.Size = targetSize
+    ball.Transparency = targetTransparency
+    lastApplied[ball] = {Size = targetSize, Transparency = targetTransparency}
 end
 
 task.spawn(function()
@@ -152,44 +171,40 @@ task.spawn(function()
 
         local char = LocalPlayer.Character
         local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if not hrp then
+            continue
+        end
 
         local isMoving = false
-        if hrp and lastPos then
+        if lastPos then
             isMoving = (hrp.Position - lastPos).Magnitude > MOVEMENT_THRESHOLD
         end
-        if hrp then
-            lastPos = hrp.Position
-        end
+        lastPos = hrp.Position
 
         local localBall = getLocalPlayerBall()
         local localBallPos = localBall and localBall.Position
+        local hrps = buildPlayerHRPList()
 
-        local basketballs = workspace:FindFirstChild("Basketballs")
-        if basketballs then
-            for _, ball in ipairs(basketballs:GetDescendants()) do
-                if ball:IsA("MeshPart") and ball.Name == "Basketball" then
-                    applyHitbox(ball, localBall, localBallPos, isMoving)
+        local nearby = workspace:GetPartBoundsInRadius(hrp.Position, HITBOX_RADIUS)
+        local nearbySet = {}
+
+        for _, part in ipairs(nearby) do
+            if part:IsA("MeshPart") and part.Name == "Basketball" then
+                if (part.Position - hrp.Position).Magnitude <= HITBOX_RADIUS then
+                    nearbySet[part] = true
+                    applyHitbox(part, localBall, localBallPos, isMoving, hrps)
                 end
             end
         end
 
-        local courts = workspace:FindFirstChild("Courts")
-        if courts then
-            for _, court in ipairs(courts:GetChildren()) do
-                local ball = court:FindFirstChild("Basketball")
-                if ball and ball:IsA("MeshPart") then
-                    applyHitbox(ball, localBall, localBallPos, isMoving)
+        for ball in pairs(lastApplied) do
+            if not nearbySet[ball] and ball.Parent then
+                local data = originalBallData[ball]
+                if data then
+                    ball.Size = data.Size
+                    ball.Transparency = data.Transparency
                 end
-            end
-        end
-
-        local tradeHub = workspace:FindFirstChild("TradeHub")
-        local thCourts = tradeHub and tradeHub:FindFirstChild("Courts")
-        if thCourts then
-            for _, ball in ipairs(thCourts:GetDescendants()) do
-                if ball:IsA("MeshPart") and ball.Name == "Basketball" then
-                    applyHitbox(ball, localBall, localBallPos, isMoving)
-                end
+                lastApplied[ball] = nil
             end
         end
     end
@@ -207,7 +222,8 @@ BallGroup:AddToggle("BallHitboxToggle",{
                     ball.Transparency = data.Transparency
                 end
             end
-            originalBallData = {}
+            originalBallData = setmetatable({}, {__mode = "k"})
+            lastApplied = setmetatable({}, {__mode = "k"})
             lastPos = nil
         end
     end
