@@ -100,7 +100,7 @@ local originalBallData = setmetatable({}, {__mode = "k"})
 local lastApplied = setmetatable({}, {__mode = "k"})
 local lastPos = nil
 local MOVEMENT_THRESHOLD = 0.5
-local HITBOX_RADIUS = 50
+local HITBOX_RADIUS = 100
 
 local function getLocalPlayerBall()
     local char = LocalPlayer.Character
